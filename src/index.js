@@ -218,6 +218,12 @@ function ReactRoot(){
                         Spirograph
                     </button>
                     <button
+                        onClick={() => runAction(() => turtle.drawMFDOOM())}
+                        style={styles.blueButton}
+                    >
+                        MF DOOM
+                    </button>
+                    <button
                         onClick={() => runAction(() =>  console.log('yo'))}
                         style={styles.blueButton}
                     >
@@ -395,6 +401,152 @@ turtle.spirograph = function (radius = 60, rotations = 36) {
 };
 
 
+
+// MF DOOM mask. Drawn in unit coordinates (face is roughly x: -0.8..0.8, y: -1..1.1)
+// and scaled from the canvas size, so it fits any baseplate. Uses save/restore so the
+// user's penColor / lineWidth are never touched. Centered on the turtle, kept inside the canvas.
+function drawMFDOOM(ctx, x, y, scale) {
+    const ink = '#15181c';
+
+    // symmetric face outline: flat forehead, angular brow, cheek guards, pointed chin
+    const fullFace = (c) => {
+        c.beginPath();
+        c.moveTo(0, -1.0);
+        c.lineTo(0.5, -1.0);
+        c.quadraticCurveTo(0.78, -0.75, 0.8, -0.3);
+        c.lineTo(0.78, 0.2);
+        c.quadraticCurveTo(0.72, 0.6, 0.3, 0.85);
+        c.quadraticCurveTo(0.12, 0.98, 0, 1.12);
+        c.quadraticCurveTo(-0.12, 0.98, -0.3, 0.85);
+        c.quadraticCurveTo(-0.72, 0.6, -0.78, 0.2);
+        c.lineTo(-0.8, -0.3);
+        c.quadraticCurveTo(-0.78, -0.75, -0.5, -1.0);
+        c.closePath();
+    };
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.lineJoin = 'miter';
+    ctx.lineCap = 'butt';
+    const px = 1 / scale; // one screen pixel in unit coordinates
+
+    // base plate: brushed metal gradient
+    const metal = ctx.createLinearGradient(-0.8, -1, 0.8, 1.1);
+    metal.addColorStop(0, '#f4f6f8');
+    metal.addColorStop(0.35, '#b9bec4');
+    metal.addColorStop(0.6, '#e2e5e8');
+    metal.addColorStop(1, '#7d838a');
+    fullFace(ctx);
+    ctx.fillStyle = metal;
+    ctx.fill();
+
+    // brushed streaks, clipped to the face
+    ctx.save();
+    fullFace(ctx);
+    ctx.clip();
+    ctx.lineWidth = px;
+    for (let i = 0; i < 70; i++) {
+        const yy = -1 + (i / 70) * 2.12;
+        ctx.strokeStyle = i % 2 ? 'rgba(255,255,255,0.18)' : 'rgba(40,45,50,0.10)';
+        ctx.beginPath();
+        ctx.moveTo(-0.85, yy);
+        ctx.lineTo(0.85, yy + 0.02 * Math.sin(i));
+        ctx.stroke();
+    }
+
+    // shading: darker cheek guards and under-brow shadow
+    ctx.fillStyle = 'rgba(30,35,40,0.22)';
+    [-1, 1].forEach((s) => {
+        ctx.beginPath();
+        ctx.moveTo(s * 0.8, -0.1);
+        ctx.quadraticCurveTo(s * 0.7, 0.55, s * 0.28, 0.85);
+        ctx.lineTo(s * 0.33, 0.3);
+        ctx.quadraticCurveTo(s * 0.5, 0.2, s * 0.8, -0.1);
+        ctx.fill();
+    });
+    ctx.fillStyle = 'rgba(30,35,40,0.18)';
+    ctx.fillRect(-0.85, -0.5, 1.7, 0.1);
+    ctx.restore();
+
+    // panel seams: brow ridge and cheek guards
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 0.025;
+    [-1, 1].forEach((s) => {
+        ctx.beginPath(); // angular brow
+        ctx.moveTo(s * 0.08, -0.5);
+        ctx.quadraticCurveTo(s * 0.5, -0.62, s * 0.78, -0.42);
+        ctx.stroke();
+        ctx.beginPath(); // cheek guard
+        ctx.moveTo(s * 0.7, -0.05);
+        ctx.quadraticCurveTo(s * 0.55, 0.35, s * 0.22, 0.45);
+        ctx.quadraticCurveTo(s * 0.12, 0.65, s * 0.1, 0.9);
+        ctx.stroke();
+    });
+
+    // sharp angular eye cutouts
+    ctx.fillStyle = '#05070a';
+    [-1, 1].forEach((s) => {
+        ctx.beginPath();
+        ctx.moveTo(s * 0.12, -0.3);
+        ctx.lineTo(s * 0.68, -0.4);
+        ctx.lineTo(s * 0.6, -0.12);
+        ctx.lineTo(s * 0.22, -0.03);
+        ctx.closePath();
+        ctx.fill();
+        ctx.lineWidth = 0.02;
+        ctx.stroke();
+    });
+
+    // long vertical nose bridge
+    ctx.beginPath();
+    ctx.moveTo(0, -0.38);
+    ctx.lineTo(0.07, 0.3);
+    ctx.lineTo(0.03, 0.5);
+    ctx.lineTo(-0.03, 0.5);
+    ctx.lineTo(-0.07, 0.3);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(25,28,32,0.55)';
+    ctx.fill();
+    ctx.lineWidth = 0.02;
+    ctx.stroke();
+
+    // red ruby on the forehead
+    const ruby = ctx.createRadialGradient(-0.03, -0.8, 0.01, 0, -0.76, 0.16);
+    ruby.addColorStop(0, '#ff8a8a');
+    ruby.addColorStop(0.45, '#e0112b');
+    ruby.addColorStop(1, '#6e0010');
+    ctx.beginPath();
+    ctx.moveTo(0, -0.93);
+    ctx.lineTo(0.12, -0.78);
+    ctx.lineTo(0, -0.62);
+    ctx.lineTo(-0.12, -0.78);
+    ctx.closePath();
+    ctx.fillStyle = ruby;
+    ctx.fill();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 0.02;
+    ctx.stroke();
+
+    // heavy dark outline
+    fullFace(ctx);
+    ctx.lineWidth = 0.045;
+    ctx.strokeStyle = ink;
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+turtle.drawMFDOOM = function () {
+    if (!this.ct) return this;
+    const { width, height } = this.ct.canvas;
+    const scale = Math.min(width, height) * 0.4; // mask spans ~2.1 units tall -> ~84% of height
+    // keep the whole mask on the canvas: half-width 0.8, top 1.0, bottom 1.12 (plus outline)
+    const cx = Math.max(scale * 0.85, Math.min(this.x, width - scale * 0.85));
+    const cy = Math.max(scale * 1.03, Math.min(this.y, height - scale * 1.15));
+    drawMFDOOM(this.ct, cx, cy, scale);
+    return this;
+};
 
 //  Oh Wow Look at this space
 // =======================================================
