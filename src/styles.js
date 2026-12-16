@@ -66,6 +66,15 @@ const styles = {
         alignItems: 'center',
         flexWrap: 'wrap',
     },
+    swatch: {
+        width: 28,
+        height: 28,
+        margin: '6px 4px',
+        padding: 0,
+        borderRadius: 4,
+        border: '2px solid transparent',
+        cursor: 'pointer',
+    },
     button: {
         height: 32,
         margin: '6px 4px',

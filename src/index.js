@@ -20,6 +20,21 @@ const turtle = {
     penColor: '#000000',
     lineWidth: 2
 };
+const legoColors = [
+    { name: 'Bright Red', hex: '#C91A09' },
+    { name: 'Bright Blue', hex: '#0055BF' },
+    { name: 'Bright Yellow', hex: '#F2CD37' },
+    { name: 'Bright Green', hex: '#237841' },
+    { name: 'Orange', hex: '#FE8A18' },
+    { name: 'Dark Bluish Gray', hex: '#6C6E68' },
+    { name: 'Black', hex: '#05131D' },
+];
+const lineWidthOptions = [
+    { name: 'Thin', value: 2 },
+    { name: 'Medium', value: 5 },
+    { name: 'Thick', value: 10 },
+];
+turtle.penColor = legoColors[6].hex;
 const moveArray = ['shiftLeft', 'shiftRight', 'shiftUp', 'shiftDown'];
 
 function ReactRoot(){
@@ -29,6 +44,8 @@ function ReactRoot(){
     const [x, setX] = useState(turtle.x);
     const [y, setY] = useState(turtle.y);
     const [angle, setAngle] = useState(turtle.angle);
+    const [penColor, setPenColor] = useState(turtle.penColor);
+    const [lineWidth, setLineWidth] = useState(turtle.lineWidth);
     const canvasRef = useRef(null);
 
     useEffect(() => {
@@ -42,6 +59,8 @@ function ReactRoot(){
         setX(turtle.x);
         setY(turtle.y);
         setAngle(turtle.angle);
+        setPenColor(turtle.penColor);
+        setLineWidth(turtle.lineWidth);
     };
     useEffect(() => {
     const [w, h] = sizeEnum[size];
@@ -123,6 +142,34 @@ function ReactRoot(){
                         height={height}
                     />
                 </div>
+                <div style={{ ...styles.row, ...styles.spacer }}>
+                    {legoColors.map((c) =>
+                        <button
+                            key={c.hex}
+                            title={c.name}
+                            aria-label={c.name}
+                            onClick={() => runAction(() => { turtle.penColor = c.hex; })}
+                            style={{
+                                ...styles.swatch,
+                                backgroundColor: c.hex,
+                                borderColor: c.hex === penColor ? '#000000' : 'transparent',
+                                boxShadow: c.hex === penColor ? '0 0 0 2px #FFFFFF inset' : 'none',
+                            }}
+                        />
+                    )}
+                    {lineWidthOptions.map((w) =>
+                        <button
+                            key={w.name}
+                            onClick={() => runAction(() => { turtle.lineWidth = w.value; })}
+                            style={{
+                                ...styles.button,
+                                backgroundColor: w.value === lineWidth && '#C9C7C5',
+                            }}
+                        >
+                            {w.name} {w.value}px
+                        </button>
+                    )}
+                </div>
                 <h4 style={{ margin: 0 }}>
                     TURTLE FUNCTIONS
                 </h4>
@@ -152,11 +199,24 @@ function ReactRoot(){
                     >
                         Star
                     </button>
-                    {/*
-                    // ================================================================================
-                    //                      Maybe things should go here?
-                    // ================================================================================
-                    */}
+                    <button
+                        onClick={() => runAction(() => turtle.circle())}
+                        style={styles.blueButton}
+                    >
+                        Circle
+                    </button>
+                    <button
+                        onClick={() => runAction(() => turtle.rectangle())}
+                        style={styles.blueButton}
+                    >
+                        Rectangle
+                    </button>
+                    <button
+                        onClick={() => runAction(() => turtle.spirograph())}
+                        style={styles.blueButton}
+                    >
+                        Spirograph
+                    </button>
                     <button
                         onClick={() => runAction(() =>  console.log('yo'))}
                         style={styles.blueButton}
@@ -293,7 +353,46 @@ turtle.drawStar = function () {
     }
 };
 
-// add 4 new functions, one for rectangle, circle, mf doom symbol, 
+// Circle: tangent to the current heading, turtle ends where it started.
+turtle.circle = function (radius = 50) {
+    const steps = 72;
+    const stepLength = (2 * Math.PI * radius) / steps;
+    for (let i = 0; i < steps; i++) {
+        this.forward(stepLength);
+        this.left(360 / steps);
+    }
+    this.angle = ((this.angle % 360) + 360) % 360; // normalize after full turn
+    return this;
+};
+
+turtle.rectangle = function (width = 140, height = 80) {
+    for (let i = 0; i < 2; i++) {
+        this.forward(width);
+        this.right(90);
+        this.forward(height);
+        this.right(90);
+    }
+    this.angle = ((this.angle % 360) + 360) % 360;
+    return this;
+};
+
+// Rings of circles rotated around the turtle, one LEGO color per rotation.
+turtle.spirograph = function (radius = 60, rotations = 36) {
+    const savedColor = this.penColor;
+    const savedAngle = this.angle;
+    const startX = this.x;
+    const startY = this.y;
+    for (let i = 0; i < rotations; i++) {
+        this.penColor = legoColors[i % legoColors.length].hex;
+        this.circle(radius);
+        this.left(360 / rotations);
+    }
+    this.penColor = savedColor;
+    this.angle = savedAngle;
+    this.x = startX;
+    this.y = startY;
+    return this;
+};
 
 
 
