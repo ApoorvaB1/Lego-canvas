@@ -1,17 +1,19 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react"; // import more libraries from react
 import ReactDOM from "react-dom";
 import styles from './styles.js';
 
 
 const sizeEnum = {
+    'teeny-tiny': [240, 116],
     small: [800, 480],
     medium: [1024, 576],
     large: [1280, 720],
     'absolute unit': [1920, 1080],
+    'gargantuan beast': [4024, 2124]
 };
 
 const turtle = {
-    x: 360,
+    x: 360, // dimensions, potentially add a new dimension z? turtle can fly out, color whole screen?
     y: 200,
     angle: 0,
     penDown: true,
@@ -27,12 +29,45 @@ function ReactRoot(){
     const [x, setX] = useState(turtle.x);
     const [y, setY] = useState(turtle.y);
     const [angle, setAngle] = useState(turtle.angle);
+    const canvasRef = useRef(null);
 
-    setInterval(() => {
+    useEffect(() => {
+    const canvas = canvasRef.current;
+    if (canvas && canvas.getContext) {
+        turtle.ct = canvas.getContext("2d");
+    }
+}, []);
+        // with setInterval in the loop, it will keep making brand new background timer
+    const syncTurtle = () => { // use hekper function instead
         setX(turtle.x);
         setY(turtle.y);
         setAngle(turtle.angle);
-    }, 50);
+    };
+    useEffect(() => {
+    const [w, h] = sizeEnum[size];
+    turtle.x = Math.floor(w / 2);
+    turtle.y = Math.floor(h / 2);
+    turtle.angle = 0;
+    syncTurtle();
+}, [size]); // re-runs the block everytime user changes canvas size
+
+    const runAction = (action) => {
+        action();
+        syncTurtle();
+
+    };
+
+
+    const clearCanvas =  () => { 
+        const canvas = canvasRef.current;
+    if (canvas && canvas.getContext) {
+        const context = canvas.getContext("2d");
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        turtle.x = Math.floor(canvas.width / 2);
+        turtle.y = Math.floor(canvas.height / 2);
+        syncTurtle();
+    }
+};
 
 
     console.log('turtle X:', turtle.x, ' Y:', turtle.y, ' angle:', turtle.angle );
@@ -67,7 +102,7 @@ function ReactRoot(){
             </div>
             <div style={styles.column}>
                 <button
-                    onClick={clearCanvas}
+                    onClick= {() => runAction(clearCanvas)}
                     style={styles.button}
                 >
                     Reset Canvas
@@ -82,6 +117,7 @@ function ReactRoot(){
                         }}
                     />
                     <canvas
+                        ref={canvasRef}
                         id="myDrawing"
                         width={width}
                         height={height}
@@ -95,7 +131,7 @@ function ReactRoot(){
                     {moveArray.map((key) =>
                         <button
                             key={key}
-                            onClick={() => turtle[key]()}
+                            onClick={() => runAction(() => turtle[key]())} // add runAction
                             style={styles.button}
                         >
                             {key}
@@ -105,13 +141,13 @@ function ReactRoot(){
 
                 <div style={{ ...styles.row, maxWidth: width - 48 }}>
                     <button
-                        onClick={() => turtle.hexagon()}
+                        onClick={() => runAction(() => turtle.hexagon())}
                         style={styles.blueButton}
                     >
                         Hexagon
                     </button>
                     <button
-                        onClick={() => turtle.drawStar()}
+                        onClick={() => runAction(() => turtle.drawStar())}
                         style={styles.blueButton}
                     >
                         Star
@@ -122,7 +158,7 @@ function ReactRoot(){
                     // ================================================================================
                     */}
                     <button
-                        onClick={() => console.log('yo')}
+                        onClick={() => runAction(() =>  console.log('yo'))}
                         style={styles.blueButton}
                     >
                         Custom ???
@@ -144,7 +180,7 @@ wrapper ? ReactDOM.render(<ReactRoot />, wrapper) : false;
 // =====================================================================================
 
 
-// canvas preparation
+/*canvas preparation - deleted and moved to in ReactRoot() to access canvasRef and syncTurtle
 const canvas = document.getElementById('myDrawing');
 
 if (canvas && canvas.getContext) { // does the browser support 'canvas'?
@@ -153,7 +189,7 @@ if (canvas && canvas.getContext) { // does the browser support 'canvas'?
     alert('You need a browser which supports the HTML5 canvas!');
 }
 
-function clearCanvas () {
+function clearCanvas () { // doesn't reset the angle!, turtle will stay tilted in whatever direction it is left in
     if (canvas && canvas.getContext) {
         const context = canvas.getContext("2d");
         context.clearRect(0, 0, canvas.width, canvas.height);
@@ -161,7 +197,7 @@ function clearCanvas () {
         turtle.y = 200;
     }
 }
-
+    */
 
 //      Turtle functions
 // =======================================================
@@ -169,19 +205,31 @@ turtle.logPenStatus = function () {
     console.log('x=' + this.x + "; y=" + this.y + '; angle = ' + this.angle + '; penDown = ' + this.penDown);
 };
 
+turtle.clamp = function (padding = 12) { // buffer so turtle doesn't hang halfway over border
+    if (!this.ct) return;
+    const { width, height } = this.ct.canvas;
+    this.x = Math.max(padding, Math.min(this.x, width - padding)); // bounds it to right edge
+    this.y = Math.max(padding, Math.min(this.y, height - padding)); // bounds to left
+};
+
 // reposition turtle
 turtle.shiftLeft = function (length=50) {
     turtle.x -= length;
+    turtle.clamp();
 };
 turtle.shiftRight = function (length=50) {
     turtle.x += length;
+    turtle.clamp();
 };
 turtle.shiftUp = function (length=50) {
     turtle.y -= length;
+    turtle.clamp();
 };
 turtle.shiftDown = function (length=50) {
     turtle.y += length;
+    turtle.clamp();
 };
+
 
 // draw in a direction
 turtle.forward = function (length) {
@@ -191,7 +239,8 @@ turtle.forward = function (length) {
     const angleInRadians = (this.angle * Math.PI) / 180;
     this.x += length * Math.sin(angleInRadians);
     this.y += length * Math.cos(angleInRadians);
-    if (this.ct) {
+    if (this.ct) { /* moved the else block to attach to the inner if conditional, 
+                    bc if this.ct is null or undefines, itll skip first if and run  null.move to and crash. */
         if (this.penDown) {
             //this.logPenStatus();
             this.ct.beginPath();
@@ -200,9 +249,9 @@ turtle.forward = function (length) {
             this.ct.moveTo(x0, y0);
             this.ct.lineTo(this.x, this.y);
             this.ct.stroke();
-        }
-    } else {
+        } else {
         this.ct.moveTo(this.x, this.y);
+        }
     }
     return this;
 };
@@ -243,6 +292,8 @@ turtle.drawStar = function () {
         turtle.forward(80);
     }
 };
+
+// add 4 new functions, one for rectangle, circle, mf doom symbol, 
 
 
 
