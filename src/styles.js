@@ -134,6 +134,19 @@ const styles = {
         borderTop: '15px solid black',
         marginLeft: -5,
         marginTop: -15,
+
+    },
+      Legoturtle: {
+        position: 'absolute',
+        width: 75,
+        height: 89,
+        backgroundImage: 'url("images/Turtle.png")',
+        backgroundSize: 'contain',
+        backgroundRepeat: 'no-repeat',
+        boxSizing: 'border-box',
+        marginLeft: -37.5,
+        marginTop: -14.5,
+        
     },
 };
 

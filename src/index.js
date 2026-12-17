@@ -46,6 +46,7 @@ function ReactRoot(){
     const [angle, setAngle] = useState(turtle.angle);
     const [penColor, setPenColor] = useState(turtle.penColor);
     const [lineWidth, setLineWidth] = useState(turtle.lineWidth);
+    const [turtleStyle, setTurtleStyle] = useState('classic');
     const canvasRef = useRef(null);
 
     useEffect(() => {
@@ -84,6 +85,7 @@ function ReactRoot(){
         context.clearRect(0, 0, canvas.width, canvas.height);
         turtle.x = Math.floor(canvas.width / 2);
         turtle.y = Math.floor(canvas.height / 2);
+        turtle.angle = 0;
         syncTurtle();
     }
 };
@@ -121,7 +123,7 @@ function ReactRoot(){
             </div>
             <div style={styles.column}>
                 <button
-                    onClick= {() => runAction(clearCanvas)}
+                    onClick={clearCanvas}
                     style={styles.button}
                 >
                     Reset Canvas
@@ -129,7 +131,7 @@ function ReactRoot(){
                 <div style={{...styles.canvasWrapper, width: width + 2, height: height + 2 }}>
                     <div
                         style={{
-                            ...styles.turtle,
+                            ...(turtleStyle === 'lego' ? styles.Legoturtle : styles.turtle),
                             left: x,
                             top: y,
                             transform: `rotate(${angle}DEG)`,
@@ -224,10 +226,11 @@ function ReactRoot(){
                         MF DOOM
                     </button>
                     <button
-                        onClick={() => runAction(() =>  console.log('yo'))}
+                        //onClick={() => runAction(() =>  turtle.
+                        onClick={() => setTurtleStyle(turtleStyle === 'lego' ? 'classic' : 'lego')}
                         style={styles.blueButton}
                     >
-                        Custom ???
+                        {turtleStyle === 'lego' ? 'Triangle Turtle' : 'Lego Visualizer!'}
                     </button>
                 </div>
             </div>
