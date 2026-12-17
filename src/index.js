@@ -128,7 +128,7 @@ function ReactRoot(){
                 >
                     Reset Canvas
                 </button>
-                <div style={{...styles.canvasWrapper, width: width + 2, height: height + 2 }}>
+                <div style={{...(turtleStyle === 'lego' ? styles.LegocanvasWrapper : styles.canvasWrapper), width: width + 2, height: height + 2 }}>
                     <div
                         style={{
                             ...(turtleStyle === 'lego' ? styles.Legoturtle : styles.turtle),

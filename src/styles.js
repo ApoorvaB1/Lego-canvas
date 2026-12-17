@@ -125,6 +125,14 @@ const styles = {
         border: '1px solid black',
         background: 'white',
     },
+     LegocanvasWrapper: {
+        margin: '12px 0',
+        position: 'relative',
+        border: '1px solid black',
+        backgroundImage: 'url("images/lego_background.png")',
+        backgroundSize: 'cover',
+        backgroundRepeat: 'no-repeat',
+    },
     turtle: {
         position: 'absolute',
         width: 0,
