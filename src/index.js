@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from "react"; // import more libraries from react
 import ReactDOM from "react-dom";
 import styles from './styles.js';
+import { sampleCanvasToGrid } from "./legoEngine.js";
+
 
 
 const sizeEnum = {
@@ -89,6 +91,33 @@ function ReactRoot(){
         syncTurtle();
     }
 };
+    const handleToggleLegoMode = () => {
+    if (turtleStyle === 'classic') {
+        // Switching INTO LEGO Visualizer mode
+        setTurtleStyle('lego');
+
+        const canvas = canvasRef.current;
+        if (canvas) {
+            const grid = sampleCanvasToGrid(canvas);
+            const filledSquares = grid.flat().filter(Boolean).length;
+            console.log(`Grid: ${grid.length} rows x ${grid[0].length} cols | Colored squares: ${filledSquares}`);
+            console.log(grid);
+        }
+    } else {
+        // Switching BACK to regular Triangle Turtle mode
+        setTurtleStyle('classic');
+    }
+};
+    const handleLegoVisualize = () => {
+        const canvas = canvasRef.current;
+        if(!canvas) return;
+
+        const grid = sampleCanvasToGrid(canvas);
+        const filledSquares = grid.flat().filter(Boolean).length;
+        console.log(`Grid size: ${grid.length} rows x ${grid[0].length} cols`);
+        console.log(`Colored squares: ${filledSquares}`);
+        console.log(grid);
+    };
 
 
     console.log('turtle X:', turtle.x, ' Y:', turtle.y, ' angle:', turtle.angle );
@@ -226,8 +255,7 @@ function ReactRoot(){
                         MF DOOM
                     </button>
                     <button
-                        //onClick={() => runAction(() =>  turtle.
-                        onClick={() => setTurtleStyle(turtleStyle === 'lego' ? 'classic' : 'lego')}
+                        onClick={handleToggleLegoMode}
                         style={styles.blueButton}
                     >
                         {turtleStyle === 'lego' ? 'Triangle Turtle' : 'Lego Visualizer!'}
