@@ -119,3 +119,71 @@ export function mapGridToLegoColors(grid) {
         row.map((cell) => (cell === null ? null : findClosestLegoColor(cell)))
     );
 }
+
+// ---------------------------------------------------------------------------
+// Greedy brick packing (Step 3). Computes placements only; nothing is drawn.
+// ---------------------------------------------------------------------------
+
+// Brick shapes, largest area first. w is the width in columns, h is the height in rows.
+// Both orientations of each shape are listed, so 2x4 and 4x2 are tried separately.
+export const BRICK_SIZES = [
+    { w: 2, h: 4 }, // area 8
+    { w: 4, h: 2 }, // area 8
+    { w: 2, h: 2 }, // area 4
+    { w: 1, h: 4 }, // area 4
+    { w: 4, h: 1 }, // area 4
+    { w: 1, h: 2 }, // area 2
+    { w: 2, h: 1 }, // area 2
+    { w: 1, h: 1 }, // area 1
+];
+
+// Greedy packing. Takes the grid from mapGridToLegoColors (palette object or null per cell).
+// Scans top-to-bottom, left-to-right. At each unused, coloured cell it tries the sizes in
+// BRICK_SIZES order and places the first brick that fits. A brick fits when:
+//   1. it stays inside the grid (row + h <= rows and col + w <= cols), and
+//   2. every cell it covers is unused and has the same colour (same hex) as the start cell.
+// Because 1x1 always fits, every coloured cell ends up covered by some brick.
+// Returns an array of { row, col, w, h, color } in placement order.
+export function packBricks(legoGrid) {
+    const rows = legoGrid.length;
+    const cols = rows > 0 ? legoGrid[0].length : 0;
+
+    // used[row][col] is true once a brick covers that cell. Same shape as the grid.
+    const used = legoGrid.map((row) => row.map(() => false));
+    const bricks = [];
+
+    for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
+            const color = legoGrid[row][col];
+            if (color === null || used[row][col]) continue;
+
+            for (const { w, h } of BRICK_SIZES) {
+                // Check bounds first so we never read outside the grid.
+                if (row + h > rows || col + w > cols) continue;
+
+                // Every covered cell must be unused and match the start cell's colour.
+                let fits = true;
+                for (let dr = 0; dr < h && fits; dr++) {
+                    for (let dc = 0; dc < w && fits; dc++) {
+                        const cell = legoGrid[row + dr][col + dc];
+                        if (used[row + dr][col + dc] || cell === null || cell.hex !== color.hex) {
+                            fits = false;
+                        }
+                    }
+                }
+                if (!fits) continue;
+
+                // Mark the covered cells as used, then record the brick.
+                for (let dr = 0; dr < h; dr++) {
+                    for (let dc = 0; dc < w; dc++) {
+                        used[row + dr][col + dc] = true;
+                    }
+                }
+                bricks.push({ row, col, w, h, color });
+                break; // first fitting size wins
+            }
+        }
+    }
+
+    return bricks;
+}

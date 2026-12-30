@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react"; // import more libraries from react
 import ReactDOM from "react-dom";
 import styles from './styles.js';
-import { sampleCanvasToGrid, mapGridToLegoColors } from "./legoEngine.js";
+import { sampleCanvasToGrid, mapGridToLegoColors, packBricks } from "./legoEngine.js";
 
 
 
@@ -110,6 +110,22 @@ function ReactRoot(){
                 if (cell) breakdown[cell.name] = (breakdown[cell.name] || 0) + 1;
             });
             console.log('LEGO colour breakdown:', breakdown);
+
+            // Greedy packing: each brick covers w * h studs.
+            const bricks = packBricks(legoGrid);
+            const totalStuds = legoGrid.flat().filter(Boolean).length;
+            const totalBricks = bricks.length;
+            const piecesSaved = totalStuds > 0 ? ((totalStuds - totalBricks) / totalStuds) * 100 : 0;
+            console.log(
+                `Bricks packed: ${totalBricks} vs colored studs: ${totalStuds} | pieces saved: ${piecesSaved.toFixed(1)}%`
+            );
+
+            // Every coloured stud must be covered by exactly one brick.
+            const coveredStuds = bricks.reduce((sum, b) => sum + b.w * b.h, 0);
+            console.assert(
+                coveredStuds === totalStuds,
+                `Brick coverage mismatch: bricks cover ${coveredStuds} studs, expected ${totalStuds}`
+            );
         }
     } else {
         // Switching BACK to regular Triangle Turtle mode
