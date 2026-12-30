@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react"; // import more libraries from react
 import ReactDOM from "react-dom";
 import styles from './styles.js';
-import { sampleCanvasToGrid } from "./legoEngine.js";
+import { sampleCanvasToGrid, mapGridToLegoColors } from "./legoEngine.js";
 
 
 
@@ -102,6 +102,14 @@ function ReactRoot(){
             const filledSquares = grid.flat().filter(Boolean).length;
             console.log(`Grid: ${grid.length} rows x ${grid[0].length} cols | Colored squares: ${filledSquares}`);
             console.log(grid);
+
+            // Map each filled square to its nearest LEGO colour, then count matches per colour name.
+            const legoGrid = mapGridToLegoColors(grid);
+            const breakdown = {};
+            legoGrid.flat().forEach((cell) => {
+                if (cell) breakdown[cell.name] = (breakdown[cell.name] || 0) + 1;
+            });
+            console.log('LEGO colour breakdown:', breakdown);
         }
     } else {
         // Switching BACK to regular Triangle Turtle mode

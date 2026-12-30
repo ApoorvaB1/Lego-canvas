@@ -71,3 +71,51 @@ export function sampleCanvasToGrid(canvas, studSize = 12, fillThreshold = 0.15) 
 
     return grid; // grid[row][col] -> null | [r, g, b]
 }
+
+// ---------------------------------------------------------------------------
+// LEGO palette and colour matching
+// ---------------------------------------------------------------------------
+
+// The 7 pen colours plus White and Light Bluish Gray (for shading on the MF DOOM mask).
+// r, g, b are the hex values split into 0-255 channels.
+export const LEGO_PALETTE = [
+    { name: 'Bright Red',        hex: '#C91A09', r: 201, g: 26,  b: 9   },
+    { name: 'Bright Blue',       hex: '#0055BF', r: 0,   g: 85,  b: 191 },
+    { name: 'Bright Yellow',     hex: '#F2CD37', r: 242, g: 205, b: 55  },
+    { name: 'Bright Green',      hex: '#237841', r: 35,  g: 120, b: 65  },
+    { name: 'Orange',            hex: '#FE8A18', r: 254, g: 138, b: 24  },
+    { name: 'Dark Bluish Gray',  hex: '#6C6E68', r: 108, g: 110, b: 104 },
+    { name: 'Black',             hex: '#05131D', r: 5,   g: 19,  b: 29  },
+    { name: 'White',             hex: '#FFFFFF', r: 255, g: 255, b: 255 },
+    { name: 'Light Bluish Gray', hex: '#A0A5A9', r: 160, g: 165, b: 169 },
+];
+
+// Finds the palette colour nearest to an RGB value.
+// Accepts [r, g, b] (what sampleCanvasToGrid returns) or { r, g, b }.
+// Distance is the squared 3D RGB distance dr*dr + dg*dg + db*db. The square root is
+// skipped because it doesn't change which colour is closest.
+export function findClosestLegoColor(rgb) {
+    const [r, g, b] = Array.isArray(rgb) ? rgb : [rgb.r, rgb.g, rgb.b];
+
+    let closest = LEGO_PALETTE[0];
+    let bestDistance = Infinity;
+    for (const color of LEGO_PALETTE) {
+        const dr = r - color.r;
+        const dg = g - color.g;
+        const db = b - color.b;
+        const distance = dr * dr + dg * dg + db * db;
+        if (distance < bestDistance) {
+            bestDistance = distance;
+            closest = color;
+        }
+    }
+    return closest;
+}
+
+// Maps every filled cell in a grid from sampleCanvasToGrid to its nearest LEGO colour object.
+// Empty (null) cells stay null, and the grid shape is unchanged.
+export function mapGridToLegoColors(grid) {
+    return grid.map((row) =>
+        row.map((cell) => (cell === null ? null : findClosestLegoColor(cell)))
+    );
+}
