@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react"; // import more libraries from react
 import ReactDOM from "react-dom";
 import styles from './styles.js';
-import { sampleCanvasToGrid, mapGridToLegoColors, packBricks } from "./legoEngine.js";
+import { sampleCanvasToGrid, mapGridToLegoColors, packBricks, renderLegoBoard } from "./legoEngine.js";
 
 
 
@@ -49,7 +49,10 @@ function ReactRoot(){
     const [penColor, setPenColor] = useState(turtle.penColor);
     const [lineWidth, setLineWidth] = useState(turtle.lineWidth);
     const [turtleStyle, setTurtleStyle] = useState('classic');
+    // While the LEGO board is showing, only Reset Canvas and the mode toggle stay usable.
+    const legoLocked = turtleStyle === 'lego';
     const canvasRef = useRef(null);
+    const savedDrawingRef = useRef(null); // pixels saved before entering LEGO mode
 
     useEffect(() => {
     const canvas = canvasRef.current;
@@ -98,6 +101,10 @@ function ReactRoot(){
 
         const canvas = canvasRef.current;
         if (canvas) {
+            // Save the current drawing so it can be restored when leaving LEGO mode.
+            const ctx = canvas.getContext('2d');
+            savedDrawingRef.current = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
             const grid = sampleCanvasToGrid(canvas);
             const filledSquares = grid.flat().filter(Boolean).length;
             console.log(`Grid: ${grid.length} rows x ${grid[0].length} cols | Colored squares: ${filledSquares}`);
@@ -126,10 +133,20 @@ function ReactRoot(){
                 coveredStuds === totalStuds,
                 `Brick coverage mismatch: bricks cover ${coveredStuds} studs, expected ${totalStuds}`
             );
+
+            // Draw the LEGO board over the canvas (this clears the original drawing).
+            renderLegoBoard(canvas, bricks);
         }
     } else {
         // Switching BACK to regular Triangle Turtle mode
         setTurtleStyle('classic');
+
+        // Put the saved drawing back, if we have one.
+        const canvas = canvasRef.current;
+        if (canvas && savedDrawingRef.current) {
+            const ctx = canvas.getContext('2d');
+            ctx.putImageData(savedDrawingRef.current, 0, 0);
+        }
     }
 };
     const handleLegoVisualize = () => {
@@ -162,6 +179,7 @@ function ReactRoot(){
                             <button
                                 key={key}
                                 onClick={() => {setSize(key)}}
+                                disabled={legoLocked}
                                 style={{
                                     ...styles.button,
                                     backgroundColor: key === size && '#C9C7C5',
@@ -244,37 +262,43 @@ function ReactRoot(){
                 <div style={{ ...styles.row, maxWidth: width - 48 }}>
                     <button
                         onClick={() => runAction(() => turtle.hexagon())}
-                        style={styles.blueButton}
+                        disabled={legoLocked}
+                        style={{ ...styles.blueButton, ...(legoLocked && styles.disabledButton) }}
                     >
                         Hexagon
                     </button>
                     <button
                         onClick={() => runAction(() => turtle.drawStar())}
-                        style={styles.blueButton}
+                        disabled={legoLocked}
+                        style={{ ...styles.blueButton, ...(legoLocked && styles.disabledButton) }}
                     >
                         Star
                     </button>
                     <button
                         onClick={() => runAction(() => turtle.circle())}
-                        style={styles.blueButton}
+                        disabled={legoLocked}
+                        style={{ ...styles.blueButton, ...(legoLocked && styles.disabledButton) }}
                     >
                         Circle
                     </button>
                     <button
                         onClick={() => runAction(() => turtle.rectangle())}
-                        style={styles.blueButton}
+                        disabled={legoLocked}
+                        style={{ ...styles.blueButton, ...(legoLocked && styles.disabledButton) }}
                     >
                         Rectangle
                     </button>
                     <button
                         onClick={() => runAction(() => turtle.spirograph())}
-                        style={styles.blueButton}
+                        disabled={legoLocked}
+                        style={{ ...styles.blueButton, ...(legoLocked && styles.disabledButton) }}
                     >
                         Spirograph
                     </button>
                     <button
                         onClick={() => runAction(() => turtle.drawMFDOOM())}
-                        style={styles.blueButton}
+                        disabled={legoLocked}
+                        style={{ ...styles.blueButton, ...(legoLocked && styles.disabledButton) }}
                     >
                         MF DOOM
                     </button>

@@ -187,3 +187,84 @@ export function packBricks(legoGrid) {
 
     return bricks;
 }
+
+// ---------------------------------------------------------------------------
+// Rendering. Draws the packed bricks onto the canvas.
+// ---------------------------------------------------------------------------
+
+// Clears the canvas and draws each brick with a bevel and a stud on every grid cell it covers.
+// Each brick occupies w * h cells; each cell is studSize pixels square.
+// ctx.save() and ctx.restore() keep the styles set here from leaking into later drawing.
+export function renderLegoBoard(canvas, bricks, studSize = 12) {
+    const ctx = canvas.getContext('2d');
+
+    // Clear the whole canvas before drawing the board.
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.save();
+    for (const { row, col, w, h, color } of bricks) {
+        // Pixel position and size of this brick. A brick's size is its cell count times studSize.
+        const x = col * studSize;
+        const y = row * studSize;
+        const bw = w * studSize;
+        const bh = h * studSize;
+
+        // 1. Base rectangle in the brick's colour.
+        ctx.fillStyle = color.hex;
+        ctx.fillRect(x, y, bw, bh);
+
+        // 2. Bevel. Lines sit at 0.5px inside the edge so a 1px stroke fills exactly one pixel row or column.
+        ctx.lineWidth = 1;
+
+        // Highlight on the top and left edges.
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.beginPath();
+        ctx.moveTo(x + 0.5, y + bh);
+        ctx.lineTo(x + 0.5, y + 0.5);
+        ctx.lineTo(x + bw, y + 0.5);
+        ctx.stroke();
+
+        // Shadow on the bottom and right edges.
+        ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+        ctx.beginPath();
+        ctx.moveTo(x + bw - 0.5, y);
+        ctx.lineTo(x + bw - 0.5, y + bh - 0.5);
+        ctx.lineTo(x, y + bh - 0.5);
+        ctx.stroke();
+
+        // Thin dark border around the whole brick, so neighbouring bricks of one colour stay separate.
+        ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+        ctx.strokeRect(x + 0.5, y + 0.5, bw - 1, bh - 1);
+
+        // 3. Studs: one per covered cell, centred in that cell.
+        const studRadius = studSize * 0.28;
+        const highlightRadius = studRadius * 0.7;
+        for (let sr = 0; sr < h; sr++) {
+            for (let sc = 0; sc < w; sc++) {
+                const cx = x + sc * studSize + studSize / 2;
+                const cy = y + sr * studSize + studSize / 2;
+
+                // Shadow: the same circle, offset 1px down and right.
+                ctx.beginPath();
+                ctx.arc(cx + 1, cy + 1, studRadius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.fill();
+
+                // Stud body in the brick's colour.
+                ctx.beginPath();
+                ctx.arc(cx, cy, studRadius, 0, Math.PI * 2);
+                ctx.fillStyle = color.hex;
+                ctx.fill();
+
+                // Highlight: a small arc inside the top-left of the stud.
+                ctx.beginPath();
+                ctx.arc(cx, cy, highlightRadius, Math.PI, Math.PI * 1.5);
+                ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+                ctx.lineWidth = Math.max(1, studSize * 0.08);
+                ctx.lineCap = 'round';
+                ctx.stroke();
+            }
+        }
+    }
+    ctx.restore();
+}

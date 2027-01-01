@@ -107,6 +107,10 @@ const styles = {
         border: 'none',
         boxShadow: `0 1px 2px 0 ${applyOpacityToHex(greyScale[0], 0.3)}`,
     },
+    disabledButton: {
+        opacity: 0.4,
+        cursor: 'not-allowed',
+    },
     column: {
         width: '100%',
         margin: '12px 0 36px',
